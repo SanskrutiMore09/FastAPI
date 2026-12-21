@@ -1,5 +1,5 @@
 import mysql.connector
-from fastapi import FastAPI
+from fastapi import FastAPI ,HTTPException
 from pydantic import BaseModel
 
 app = FastAPI()
@@ -81,5 +81,25 @@ def get_students(student:Student):
    return{
       "students":student
    }
+
+@app.get("/students/{student_id}")
+def get_students(student_id : int):
+   connection = get_db_connection()
+   cursor = connection.cursor(dictionary = True)
+
+   query = "select * from students where id = %s"
+
+   cursor.execute(query,(student_id,))
+   student = cursor.fetchone()
+   cursor.close()
+   connection.close()
+
+   if student is None:
+      raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+      
+   return student
 
    
