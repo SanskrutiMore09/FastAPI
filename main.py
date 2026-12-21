@@ -67,7 +67,7 @@ def create_students(student:Student):
     }
 
 @app.get("/students")
-def get_students(student:Student):
+def get_students():
    connection = get_db_connection()
    cursor = connection.cursor(dictionary = True)
 
@@ -79,7 +79,7 @@ def get_students(student:Student):
    connection.close()
 
    return{
-      "students":student
+      "students":students
    }
 
 @app.get("/students/{student_id}")
@@ -102,4 +102,67 @@ def get_students(student_id : int):
       
    return student
 
-   
+@app.put("/students/{student_id}")
+def update_student(student_id: int, student: Student):
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    query = """
+        update students
+        set name = %s, email = %s, course = %s
+        where id = %s
+    """
+
+    values = (
+        student.name,
+        student.email,
+        student.course,
+        student_id
+    )
+
+    cursor.execute(query, values)
+
+    connection.commit()
+
+    updated_rows = cursor.rowcount
+
+    cursor.close()
+    connection.close()
+
+    if updated_rows == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+
+    return {
+        "message": "Student updated successfully"
+    }
+
+@app.delete("/students/{student_id}")
+def delete_student(student_id: int):
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    query = "delete from students where id = %s"
+
+    cursor.execute(query, (student_id,))
+
+    connection.commit()
+
+    deleted_rows = cursor.rowcount
+
+    cursor.close()
+    connection.close()
+
+    if deleted_rows == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+
+    return {
+        "message": "Student deleted successfully"
+    }
